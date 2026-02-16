@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Endangered Language Mastery</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+body {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(135deg,#141e30,#243b55);
+  color: white;
+  text-align: center;
+}
+header {
+  padding: 20px;
+  font-size: 28px;
+  font-weight: 700;
+}
+select, button {
+  padding: 8px 15px;
+  border-radius: 8px;
+  border: none;
+  margin: 5px;
+}
+.section { display: none; padding: 20px; }
+.active { display: block; }
+
+.card {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  width: 420px;
+  margin: 20px auto;
+  padding: 20px;
+  border-radius: 15px;
+}
+
+button.option {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 10px;
+  background: #5f72ff;
+  color: white;
+  cursor: pointer;
+}
+button.option:hover {
+  background: #7f8cff;
+}
+
+.progress-bar {
+  width: 80%;
+  height: 10px;
+  background: rgba(255,255,255,0.2);
+  margin: 10px auto;
+  border-radius: 10px;
+}
+.progress {
+  height: 100%;
+  background: #00ffc8;
+  width: 0%;
+  border-radius: 10px;
+}
+
+nav button {
+  background: #ffcc70;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<header>🌍 Endangered Language Mastery</header>
+
+<nav>
+  <button onclick="showSection('learn')">🎮 Learn</button>
+  <button onclick="showSection('about')">📖 About Language</button>
+</nav>
+
+<select id="languageSelect" onchange="changeLanguage()">
+  <option value="sanskrit">Sanskrit</option>
+  <option value="navajo">Navajo</option>
+  <option value="ainu">Ainu</option>
+</select>
+
+<!-- LEARNING SECTION -->
+<div id="learn" class="section active">
+  <div class="card">
+    <h2 id="questionWord"></h2>
+    <div id="options"></div>
+
+    <div class="progress-bar">
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <p>Mastery Level: <span id="level">1</span></p>
+  </div>
+</div>
+
+<!-- ABOUT SECTION -->
+<div id="about" class="section">
+  <div class="card">
+    <h2>About This Language</h2>
+    <p id="languageInfo"></p>
+  </div>
+</div>
+
+<script>
+/* ======================
+   LANGUAGE INFO
+====================== */
+
+const languageInfo = {
+  sanskrit: "Sanskrit is one of the oldest classical languages of India. It is the language of ancient Hindu, Buddhist, and Jain texts. Though no longer widely spoken conversationally, it deeply influenced many South Asian languages and preserves thousands of years of philosophy and science.",
+  navajo: "Navajo (Diné Bizaad) is a Native American language spoken by the Navajo people in the United States. It belongs to the Athabaskan language family. Navajo was famously used as a code language during World War II by the Navajo Code Talkers.",
+  ainu: "Ainu is the traditional language of the Ainu people of northern Japan and parts of Russia. It is considered a language isolate, meaning it is not clearly related to any other language. Today, it is critically endangered but revitalization efforts are ongoing."
+};
+
+/* ======================
+   CORE VOCAB (Pareto 20%)
+====================== */
+
+const languages = {
+  sanskrit: [
+    { word: "नमस्ते (namaste)", meaning: "Hello", strength: 1 },
+    { word: "धन्यवाद (dhanyavād)", meaning: "Thank you", strength: 1 },
+    { word: "अहं (aham)", meaning: "I", strength: 1 },
+    { word: "त्वम् (tvam)", meaning: "You", strength: 1 },
+    { word: "शांति (śānti)", meaning: "Peace", strength: 1 }
+  ],
+  navajo: [
+    { word: "Yáʼátʼééh", meaning: "Hello", strength: 1 },
+    { word: "Ahéheeʼ", meaning: "Thank you", strength: 1 },
+    { word: "Shí", meaning: "I", strength: 1 },
+    { word: "Ní", meaning: "You", strength: 1 },
+    { word: "Hózhǫ́", meaning: "Harmony", strength: 1 }
+  ],
+  ainu: [
+    { word: "Irankarapte", meaning: "Hello", strength: 1 },
+    { word: "Iyairaikere", meaning: "Thank you", strength: 1 },
+    { word: "Ku=", meaning: "I", strength: 1 },
+    { word: "E=", meaning: "You", strength: 1 },
+    { word: "Kamuy", meaning: "Spirit", strength: 1 }
+  ]
+};
+
+let currentLang = "sanskrit";
+let level = 1;
+
+/* ======================
+   SPACED REPETITION
+====================== */
+
+function getWeightedWord() {
+  const words = languages[currentLang];
+  let total = words.reduce((sum, w) => sum + (6 - w.strength), 0);
+  let random = Math.random() * total;
+
+  for (let word of words) {
+    random -= (6 - word.strength);
+    if (random <= 0) return word;
+  }
+}
+
+/* ======================
+   LOAD QUESTION
+====================== */
+
+function loadQuestion() {
+  const wordObj = getWeightedWord();
+  window.currentWordObj = wordObj;
+
+  document.getElementById("questionWord").innerText =
+    "What does this mean?\n\n" + wordObj.word;
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+
+  const meanings = languages[currentLang].map(w => w.meaning);
+  const shuffled = meanings.sort(() => 0.5 - Math.random()).slice(0,4);
+
+  if (!shuffled.includes(wordObj.meaning)) {
+    shuffled[0] = wordObj.meaning;
+  }
+
+  shuffled.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = () => checkAnswer(opt);
+    optionsDiv.appendChild(btn);
+  });
+
+  updateLanguageInfo();
+}
+
+/* ======================
+   CHECK ANSWER
+====================== */
+
+function checkAnswer(selected) {
+  if (selected === currentWordObj.meaning) {
+    currentWordObj.strength = Math.min(currentWordObj.strength + 1, 5);
+  } else {
+    currentWordObj.strength = 1;
+  }
+
+  updateProgress();
+  loadQuestion();
+}
+
+/* ======================
+   PROGRESS
+====================== */
+
+function updateProgress() {
+  const words = languages[currentLang];
+  const avgStrength =
+    words.reduce((sum, w) => sum + w.strength, 0) / words.length;
+
+  level = Math.floor(avgStrength);
+  document.getElementById("level").textContent = level;
+  document.getElementById("progress").style.width =
+    (avgStrength / 5) * 100 + "%";
+}
+
+/* ======================
+   LANGUAGE SWITCH
+====================== */
+
+function changeLanguage() {
+  currentLang = document.getElementById("languageSelect").value;
+  loadQuestion();
+}
+
+function updateLanguageInfo() {
+  document.getElementById("languageInfo").textContent =
+    languageInfo[currentLang];
+}
+
+/* ======================
+   NAVIGATION
+====================== */
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(sec =>
+    sec.classList.remove('active')
+  );
+  document.getElementById(id).classList.add('active');
+}
+
+/* INIT */
+loadQuestion();
+updateLanguageInfo();
+</script>
+
+</body>
+</html>
